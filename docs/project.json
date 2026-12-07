@@ -7,7 +7,7 @@
   "order": 100,
   "status": "active",
   "summary": "Android 13 在 M28K 上整体跑通: 烧录/开机/TV 启动器/以太网 DHCP+adb 5555/无屏浏览器(ws-scrcpy)看控/红外 13 解码器/板载 AIC8800D80 WiFi (wlan0 上线 + 能扫 AP) 全部实测通过; 下一步只剩整包刷一次做固化",
-  "updatedAt": "2026-12-07T01:28:33Z",
+  "updatedAt": "2026-12-07T01:29:07Z",
   "progressDate": "2026-12-07",
   "build": "build/",
   "verify": [
