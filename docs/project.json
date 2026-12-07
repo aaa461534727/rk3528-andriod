@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "rk3528_android",
+  "path": "Android/rk3528_android/",
+  "desc": "RK3528 (MangoPi M28K) Android 13 镜像: 开源 BSP (rockchip_radxa_android13) 同步 + 板级移植 + 编译烧录",
+  "class": "系统构建",
+  "order": 100,
+  "status": "active",
+  "summary": "Android 13 在 M28K 上整体跑通: 烧录/开机/TV 启动器/以太网 DHCP+adb 5555/无屏浏览器(ws-scrcpy)看控/红外 13 解码器/板载 AIC8800D80 WiFi (wlan0 上线 + 能扫 AP) 全部实测通过; 下一步只剩整包刷一次做固化",
+  "updatedAt": "2026-11-21T08:57:03Z",
+  "progressDate": "2026-11-21",
+  "build": "build/",
+  "verify": [
+    "bash scripts/install_board.sh --check",
+    "bash ../verify.sh --changed"
+  ],
+  "env": {
+    "build": {
+      "role": "local-builder",
+      "preferred": null,
+      "detail": "8 vCPU / 15 G 物理内存 + 12 G zram(zstd) + sda 双 swapfile 各 8 G, -J6; 源码树在 $HOME/linux/rk3528_android/work/radxa-rk3528-android13 (软链, 真实盘 /dev/sdb 顺序读 28 MB/s = 编译瓶颈)"
+    },
+    "board": [
+      "mangopi-m28k"
+    ],
+    "deploy": "update.img -> upgrade_tool uf (loader 可用时); Maskrom -> rkdeveloptool db/ef/wl (LDR loader)"
+  },
+  "gitPolicy": "ai_push",
+  "sdkPushPolicy": "requires_approval",
+  "sdk": [],
+  "work": {
+    "current": [
+      "WiFi 修好(2026-11-21): 四层根因全清 — ① wifi_bt_common.mk 打开 device-aic.mk 让 13 个 aicsdio 固件进 vendor ② rk_wifi_ctrl.cpp 补 {\"AIC8800\",\"c8a1:0182\"} ③ wifi_hal_common.cpp 的 AIC 预加载模块从 aic8800_fdrv.ko 改回 aic8800_bsp.ko ④ 板级 dts 的 sdio_wifi@1 删掉重复的 pinctrl-0(与 wireless-wlan 抢同一根 GPIO1_A7)",
+      "WiFi 实测: wlan0 MAC f4:20:15:67:83:55, lsmod aic8800_bsp(Used by 1)+aic8800_fdrv, cmd wifi start-scan 扫到 CMCC-1602/ChinaNet-YRTD/CMCC-ynx3-5G/Lenovo-9E7D 等; 日志 logs/20261121-0028-m28k-ir-wifi-final.log md5 3d7202af…",
+      "红外修好(2026-11-20): m28k.config 补 13 项 RC/LIRC => /dev/lirc0 + protocols 13 个解码器(rc-5 nec rc-6 jvc sony rc-5-sz sanyo sharp mce_kbd xmp imon rc-mm [lirc])",
+      "无屏看/控界面: 家里 VM 常驻 ws-scrcpy (用户级 systemd + linger) + 新增 board-adb-watch.service 自动发现/保活板子 DHCP 地址 => 浏览器 :8000 出画面并可点",
+      "adb 持久化: setprop persist.adb.tcp.port 5555; 板子 DHCP 地址会漂(.15→.132→.194→.227→.117→.213), 用 scripts/find_board_adb.sh 扫段自动发现, 不再写死 IP",
+      "烧录: upgrade_tool uf update.img 全量成功; 改 DTS/内核只用 adb push + dd 写 /dev/block/by-name/boot(回读 md5 一致)",
+      "启动/显示: sys.boot_completed=1 / zygote+surfaceflinger running / /dev/dri card0+renderD128 / mCurrentFocus=leanbacklauncher.MainActivity / wm size=1920x1080; 截屏 captures/20261121-0029-m28k-android13-wifi-ok.png md5 a442d663…",
+      "网络: eth0 DHCP(当次 192.168.31.213) + ping 223.5.5.5 27.7 ms 0% 丢包; 串口 console=ttyS0,1500000 可用"
+    ],
+    "next": [
+      "整包刷一次新 update.img(已传到家里 VM: ~/rk3528-flash/update-new.img 1,503,074,890 B md5 1e0b6de9fdf16a279c45a302ac7ed4a8) 把 WiFi/红外固化进 super/vendor(现在板上是 overlayfs 覆盖层推的, 重启不丢但恢复出厂会丢); 镜像内容已用 grep 验过含 aic8800_bsp.ko/c8a1:0182/aicsdio 固件/wlan-platdata",
+      "WiFi 实际连一次 AP(需要主人给 SSID/密码) 并验证上网; 现在只验到能扫描",
+      "红外要认具体遥控器协议/键值: 需要人拿遥控器按几下, 用 getevent/ir-keytable 记录",
+      "接一次 HDMI 显示器复验(本次仍无屏, 靠截屏 + ws-scrcpy 证明渲染)",
+      "板子 DHCP 地址漂移: 已用 board-adb-watch 自动发现缓解; 若要固定地址需路由器做 MAC 绑定(板子 MAC ca:28:48:30:88:f4)"
+    ],
+    "blockers": []
+  },
+  "evidence": [
+    {
+      "ref": "WiFi 打通: wlan0 link/ether f4:20:15:67:83:55; lsmod = aic8800_bsp 81920 1 aic8800_fdrv + aic8800_fdrv 425984 0; dmesg aicbsp_sdio_probe:2 vid:0xC8A1 did:0x0182 → aicsdio: aicwf_sdio_reg_init, 无 -22/无 Unknown symbol; cmd wifi start-scan 扫到 7+ AP",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "冒烟全绿日志: logs/20261121-0036-m28k-smoke-all-pass.log md5 c525f1bf946384b0d6f68e813757a66a (37 行: 启动/显示/网络/红外/WiFi/扫描 六段全过)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "WiFi 验收日志: logs/20261121-0028-m28k-ir-wifi-final.log (75 行, md5 3d7202af569a7b5b5dcdab14c553a959)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "WiFi 修好后的整机截图: captures/20261121-0029-m28k-android13-wifi-ok.png md5 a442d663b5caca2b66095364a3fd32e0 (1920x1080)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "浏览器看控取证(WiFi 修好后): captures/20261121-0035-m28k-ws-scrcpy-wifi-ok.png md5 63d10fec8fde7383a2797f0789656420 (1366x800, 41694 色, 标题 Stream MangoPi M28K, canvas 1312x736)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "新 HAL: libwifi-hal.so md5 5eea3c939772062a10d6c069fc9d4ed3 (strings 只有 aic8800_bsp.ko); librkwifi-ctrl.so md5 ead6bc967befe15e7160fce7fd8947dd (strings 命中 c8a1:0182)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "新 boot.img 36,034,560 B md5 365319164f25f0415c439132938bf2ee; adb push + dd 写 by-name/boot 后回读 md5 一致; update.img 1,503,074,890 B md5 1e0b6de9fdf16a279c45a302ac7ed4a8",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "红外: /sys/class/rc/rc0/protocols = rc-5 nec rc-6 jvc sony rc-5-sz sanyo sharp mce_kbd xmp imon rc-mm [lirc]; /dev/lirc0 存在; gpio_ir_recv → rc0/input1",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "无屏看/控界面: 家里 VM systemd --user ws-scrcpy = active+enabled, *:8000 监听; board-adb-watch 自动发现并保活板子(日志 [22:15:54] 发现并连上板子 192.168.31.227)",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "浏览器画面取证: captures/20261120-2051-m28k-ws-scrcpy-browser.png md5 5a862fd2ef41d68dbdaaa5ddc2259de8 (1366x800, 6200 采样点 110 种颜色块)",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "启动达标: getprop sys.boot_completed=1 / ro.build.version.release=13 / ro.product.model=MangoPi M28K / init.svc.zygote=running / init.svc.surfaceflinger=running / /dev/dri=card0+renderD128",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "渲染取证: captures/20261120-1945-m28k-android13-launcher.png md5 83ac0c4ee8dab6d898298fbaadb6c0db (采样 3240 点 43 色块, 平均亮度 76)",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "串口整段启动日志: logs/20261120-1930-m28k-serial-android13-boot.log md5 30fb24f6c8b07d1f0c475918270c8473",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "全量编译成功: 144010/144010 + build completed successfully + Build android ok! + Build kernel ok! (日志 build/logs/)",
+      "date": "2026-11-20"
+    },
+    {
+      "ref": "跨城传输: office→filebin 上传 5.7 MB/s; 家里 VM 8 分片拉 boot.img 落地 md5 与源一致; (更早 1.4 GB update.img 用 24 分片 ~11 MB/s)",
+      "date": "2026-11-21"
+    },
+    {
+      "ref": "GitLab 组搜索: rockchip_android14_* 等搜 3528 全部 0 命中 => Android 13 是公开最高版本",
+      "date": "2026-11-19"
+    },
+    {
+      "ref": "radxa.xml: 1170 个 project 全 master; kernel-5.10/Makefile VERSION=5 PATCHLEVEL=10 SUBLEVEL=157",
+      "date": "2026-11-19"
+    }
+  ],
+  "docs": {
+    "entry": "Android/rk3528_android/README.md",
+    "progress": "Android/rk3528_android/docs/PROGRESS.md",
+    "worklog": "Android/rk3528_android/docs/WORKLOG.md",
+    "topics": [
+      "Android/rk3528_android/docs/SYNC_AND_BUILD.md",
+      "Android/rk3528_android/docs/FLASH.md",
+      "Android/rk3528_android/docs/AIC8800_DRIVER.md",
+      "Android/rk3528_android/docs/BOARD.md"
+    ]
+  }
+}

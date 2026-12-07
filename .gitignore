@@ -1,0 +1,41 @@
+# 本仓 = RK3528 M28K Android 13 的「板级源码定义」仓
+# 收: src/ 板级改动 + scripts/ + docs/ + README + 取证截图
+# 不收: 固件/大二进制/编译产物/源码树本体（源码树由 scripts/sync.sh 现场从 Rockchip 公开镜像拉）
+
+# 固件 / 编译产物 / 二进制
+*.bin
+*.img
+*.ko
+*.o
+*.a
+*.so
+*.so.*
+*.jar
+*.elf
+*.pyc
+*.class
+build/logs/
+out/
+target/
+
+# 源码树挂载点（仓外 110G，只留说明）
+sdk/*
+!sdk/README.md
+
+# 日志 / 临时
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+*.rej
+
+# 抓包 / 媒体大文件（截图 png 保留作为证据）
+*.pcap
+*.pcapng
+*.mp4
+*.raw
+*.yuv
+*.nv12

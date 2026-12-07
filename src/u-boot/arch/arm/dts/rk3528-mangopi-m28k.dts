@@ -1,0 +1,19 @@
+/*
+ * SPDX-License-Identifier:     GPL-2.0+
+ *
+ * MangoPi M28K (RK3528) —— u-boot 板级 DTS
+ *
+ * 说明: 本 defconfig 打开 CONFIG_USING_KERNEL_DTB_V2, u-boot 正式阶段会切换到
+ *       内核 resource 里的 DTB (即 rk3528-mangopi-m28k-android.dts), 这里只用
+ *       于 SPL 阶段 (DDR/eMMC 初始化 + 串口), 所以保持最小集即可。
+ */
+
+/dts-v1/;
+#include "rk3528.dtsi"
+#include "rk3528-u-boot.dtsi"
+#include <dt-bindings/input/input.h>
+
+/ {
+	model = "MangoPi M28K";
+	compatible = "widora,mangopi-m28k", "rockchip,rk3528";
+};

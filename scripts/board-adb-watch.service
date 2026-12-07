@@ -1,0 +1,19 @@
+# 用户级 systemd 单元: 常驻守护板子 adb 连接 (板子 DHCP 换地址 / 重启后自动重连)
+# 安装:
+#   mkdir -p ~/.config/systemd/user
+#   cp scripts/board-adb-watch.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now board-adb-watch
+# 看状态: systemctl --user status board-adb-watch ; journalctl --user -u board-adb-watch -n 30
+# 注意: 脚本路径是 %h/freebuf/hclinux (本机仓库根) —— 换机器先把仓库放同一路径, 或改 ExecStart。
+[Unit]
+Description=board-adb-watch — 守护 MangoPi M28K 的 adb over TCP (DHCP 换 IP 自动重连)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash %h/freebuf/hclinux/rk3528_android/scripts/board_adb_watch.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
