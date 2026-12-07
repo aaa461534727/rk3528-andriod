@@ -55,7 +55,7 @@ bash scripts/quickstart.sh          # 预检 → repo sync 110G → 补 LFS → 
 | **阻塞** | 无 |
 | **SDK** | 无 |
 | **详细进度** | `Android/rk3528_android/docs/PROGRESS.md` · 现场 `Android/rk3528_android/docs/WORKLOG.md` |
-| **更新 (UTC)** | 2026-12-07T01:27:50Z |
+| **更新 (UTC)** | 2026-12-07T01:28:33Z |
 <!-- END:gen:rk3528_android -->
 
 ## 项目日期
