@@ -39,7 +39,7 @@ bash scripts/quickstart.sh          # 预检 → repo sync 110G → 补 LFS → 
 | **部署/运行** | `update.img` 走 `upgrade_tool uf`（板子能进 loader）；Maskrom 走 `rkdeveloptool db/ef/wl`（见 `docs/FLASH.md`） |
 | **服务器 / 板子** | 板 = MangoPi M28K（RK3528，4×A53，eMMC 32 GB，HDMI，双千兆，AIC8800 WiFi6+BT，**只有 USB2**） |
 | **互斥** | 与 `rk3528-armbian` 共用同一块 M28K 板（刷了 Android 就没有 Armbian，反之亦然） |
-| **最后更新** | 2026-11-21 | <!-- gen:rk3528_android:date -->
+| **最后更新** | 2026-12-07 | <!-- gen:rk3528_android:date -->
 
 ## 📌 当前进度 (由 `python3 bin/render` 生成 — **不许手改**)
 
@@ -49,13 +49,13 @@ bash scripts/quickstart.sh          # 预检 → repo sync 110G → 补 LFS → 
 | 项 | 内容 |
 |------|------|
 | **状态** | `active` — Android 13 在 M28K 上整体跑通: 烧录/开机/TV 启动器/以太网 DHCP+adb 5555/无屏浏览器(ws-scrcpy)看控/红外 13 解码器/板载 AIC8800D80 WiFi (wlan0 上线 + 能扫 AP) 全部实测通过; 下一步只剩整包刷一次做固化 |
-| **最新里程碑** | · 2026-11-21 — <br>· 2026-11-21 — <br>· 2026-11-21 —  |
+| **最新里程碑** | · 2026-12-07 — <br>· 2026-11-21 — <br>· 2026-11-21 —  |
 | **进行中** | 1) WiFi 修好(2026-11-21): 四层根因全清 — ① wifi_bt_common.mk 打开 device-aic.mk 让 13 个 aicsdio 固件进 vendor ② rk_wifi_ctrl.cpp 补 {"AIC8800","c8a1:0182"} ③ wifi_hal_common.cpp 的 AIC 预加载模块从 aic8800_fdrv.ko 改回 aic8800_bsp.ko ④ 板级 dts 的 sdio_wifi@1 删掉重复的 pinctrl-0(与 wireless-wlan 抢同一根 GPIO1_A7) · 2) WiFi 实测: wlan0 MAC f4:20:15:67:83:55, lsmod aic8800_bsp(Used by 1)+aic8800_fdrv, cmd wifi start-scan 扫到 CMCC-1602/ChinaNet-YRTD/CMCC-ynx3-5G/Lenovo-9E7D 等; 日志 logs/20261121-0028-m28k-ir-wifi-final.log md5 3d7202af… · 3) 红外修好(2026-11-20): m28k.config 补 13 项 RC/LIRC => /dev/lirc0 + protocols 13 个解码器(rc-5 nec rc-6 jvc sony rc-5-sz sanyo sharp mce_kbd xmp imon rc-mm [lirc]) · 4) 无屏看/控界面: 家里 VM 常驻 ws-scrcpy (用户级 systemd + linger) + 新增 board-adb-watch.service 自动发现/保活板子 DHCP 地址 => 浏览器 :8000 出画面并可点 · 5) adb 持久化: setprop persist.adb.tcp.port 5555; 板子 DHCP 地址会漂(.15→.132→.194→.227→.117→.213), 用 scripts/find_board_adb.sh 扫段自动发现, 不再写死 IP · 6) 烧录: upgrade_tool uf update.img 全量成功; 改 DTS/内核只用 adb push + dd 写 /dev/block/by-name/boot(回读 md5 一致) · 7) 启动/显示: sys.boot_completed=1 / zygote+surfaceflinger running / /dev/dri card0+renderD128 / mCurrentFocus=leanbacklauncher.MainActivity / wm size=1920x1080; 截屏 captures/20261121-0029-m28k-android13-wifi-ok.png md5 a442d663… · 8) 网络: eth0 DHCP(当次 192.168.31.213) + ping 223.5.5.5 27.7 ms 0% 丢包; 串口 console=ttyS0,1500000 可用 |
 | **待办** | 1) 整包刷一次新 update.img(已传到家里 VM: ~/rk3528-flash/update-new.img 1,503,074,890 B md5 1e0b6de9fdf16a279c45a302ac7ed4a8) 把 WiFi/红外固化进 super/vendor(现在板上是 overlayfs 覆盖层推的, 重启不丢但恢复出厂会丢); 镜像内容已用 grep 验过含 aic8800_bsp.ko/c8a1:0182/aicsdio 固件/wlan-platdata · 2) WiFi 实际连一次 AP(需要主人给 SSID/密码) 并验证上网; 现在只验到能扫描 · 3) 红外要认具体遥控器协议/键值: 需要人拿遥控器按几下, 用 getevent/ir-keytable 记录 · 4) 接一次 HDMI 显示器复验(本次仍无屏, 靠截屏 + ws-scrcpy 证明渲染) · 5) 板子 DHCP 地址漂移: 已用 board-adb-watch 自动发现缓解; 若要固定地址需路由器做 MAC 绑定(板子 MAC ca:28:48:30:88:f4) |
 | **阻塞** | 无 |
 | **SDK** | 无 |
 | **详细进度** | `Android/rk3528_android/docs/PROGRESS.md` · 现场 `Android/rk3528_android/docs/WORKLOG.md` |
-| **更新 (UTC)** | 2026-11-21T08:57:03Z |
+| **更新 (UTC)** | 2026-12-07T01:27:50Z |
 <!-- END:gen:rk3528_android -->
 
 ## 项目日期

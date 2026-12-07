@@ -7,8 +7,8 @@
   "order": 100,
   "status": "active",
   "summary": "Android 13 在 M28K 上整体跑通: 烧录/开机/TV 启动器/以太网 DHCP+adb 5555/无屏浏览器(ws-scrcpy)看控/红外 13 解码器/板载 AIC8800D80 WiFi (wlan0 上线 + 能扫 AP) 全部实测通过; 下一步只剩整包刷一次做固化",
-  "updatedAt": "2026-11-21T08:57:03Z",
-  "progressDate": "2026-11-21",
+  "updatedAt": "2026-12-07T01:27:50Z",
+  "progressDate": "2026-12-07",
   "build": "build/",
   "verify": [
     "bash scripts/install_board.sh --check",
@@ -18,7 +18,7 @@
     "build": {
       "role": "local-builder",
       "preferred": null,
-      "detail": "8 vCPU / 15 G 物理内存 + 12 G zram(zstd) + sda 双 swapfile 各 8 G, -J6; 源码树在 $HOME/linux/rk3528_android/work/radxa-rk3528-android13 (软链, 真实盘 /dev/sdb 顺序读 28 MB/s = 编译瓶颈)"
+      "detail": "本机 SDK 已清空(2026-12-07); 换机器 clone https://github.com/aaa461534727/rk3528-andriod.git 后 bash scripts/quickstart.sh 一键同步+铺板级+编译; 默认源码树 $HOME/rk3528_android13_ws, -J6, 建议 12G+ 内存"
     },
     "board": [
       "mangopi-m28k"
@@ -49,6 +49,10 @@
     "blockers": []
   },
   "evidence": [
+    {
+      "ref": "独立仓 rk3528-andriod.git main commit 2e9f2597169e992e239fca0fca8979dccc7ad763 (82 文件), git ls-remote 回读一致 + 全新 clone 82 文件 + quickstart.sh 语法通过; zram-swap.service active/exited 0, swapon --show 有 /dev/zram0 12G pri=1000; 本机 SDK 214G 清除后 /dev/sdb 余量 62G→292G",
+      "date": "2026-12-07"
+    },
     {
       "ref": "WiFi 打通: wlan0 link/ether f4:20:15:67:83:55; lsmod = aic8800_bsp 81920 1 aic8800_fdrv + aic8800_fdrv 425984 0; dmesg aicbsp_sdio_probe:2 vid:0xC8A1 did:0x0182 → aicsdio: aicwf_sdio_reg_init, 无 -22/无 Unknown symbol; cmd wifi start-scan 扫到 7+ AP",
       "date": "2026-11-21"

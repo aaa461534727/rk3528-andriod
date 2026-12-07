@@ -4,6 +4,17 @@
 > 状态只写 `docs/project.json`; README / INDEX 由 `python3 bin/render` 生成。
 
 ## 进度日志 (倒序, 最新在最上)
+### 2026-12-07 — 换机器可复现: 独立仓推送 + 本机 SDK 清空 + zram swap 恢复
+- **问题现象**: ① 重启后 `failed to start swap for rk3528 build`，`zram-swap.service` = failed/status 127；② 主人要求把 rk3528 Android 源码按 rk3576 `rkandroid` 模式推到独立仓，别的机器 clone 后能直接编出当前固件；③ 本机 214 G 源码树占盘，推完要清掉。
+- **根因 (为什么)**: ① 项目目录 2026-11-22 从 `rk3528_android/` 移到 `Android/rk3528_android/`，systemd 三个 unit 仍写旧路径 ⇒ ExecStart/CHDIR 找不到文件；② 各脚本默认 SDK 路径不统一（`sync.sh` 用 `$HOME/rk3528_android13_ws`，其余用 `$HOME/linux/rk3528_android/work/...`）⇒ 新机器按文档 clone 后 `build.sh` 找不到源码树；③ 源码树本身不进仓（110 G 以上），靠公开 manifest + 板级 `src/` 复现。
+- **关键参数**: 独立仓 `https://github.com/aaa461534727/rk3528-andriod.git` main / commit `2e9f2597169e992e239fca0fca8979dccc7ad763` / 82 文件；板级叠加层 `--check` 14 文件 + 1 目录全 0 不一致；zram `/dev/zram0` 12 GiB pri=1000 zstd；清理前 `/dev/sdb` 用 230 G/余 62 G，清理后用 40 K/余 292 G。
+- **修改位置**: `scripts/quickstart.sh`（新增唯一入口）· `scripts/{sync,install_board,build,check_src_sdk_sync,verify_image,auto_build,push_vendor_wifi,build_heartbeat,zram_swap}.sh`（统一 SDK 默认值 / 消 EBUSY 噪声）· `README.md`、`docs/SYNC_AND_BUILD.md`（指向新仓）· `/etc/systemd/system/zram-swap.service` 与 `~/.config/systemd/user/{rk3528-build,build-heartbeat}.service`（路径加 `Android/`）· `docs/WORKLOG.md`。
+- **做了什么**: 修 3 个 unit 路径并 daemon-reload/restart zram；因 SDK 即将删除，disable 自动编译 service+timer；把项目 src+脚本+文档组独立仓、审计并隐去公开 IP/WiFi 口令、加 quickstart；push + 全新 clone 回读；最后 `rm -rf` 本机 214 G 源码树、16 G 闲置 swapfile 与软链。
+- **证据 (证明修好)**: `systemctl status zram-swap.service` = active (exited) status=0；`swapon --show` 含 `/dev/zram0 12G pri=1000`；`git ls-remote https://github.com/aaa461534727/rk3528-andriod.git` 返回 `2e9f259… refs/heads/main`；全新 `git clone` 得 82 文件、`bash -n scripts/quickstart.sh` 通过；`SDK=<旧树> bash scripts/install_board.sh --check` = `OK`（14 文件 + 1 目录 0 不一致）；`df -h /home/dengbaowen/linux/rk3576_android` 余量 62 G → 292 G。
+- **结论 / 状态**: ✅ swap 恢复；✅ 独立仓已公开，换机器 `git clone` + `bash scripts/quickstart.sh` 即可复现固件；✅ 本机 SDK 已清空。板级源码仍以本仓 `src/` 与独立仓 `src/` 两份留存，源码树可随时由 `repo sync` 重建。
+- **回滚方案**: 换机器复现失败时 `WS=<新路径> bash scripts/sync.sh` 重拉；zram 用 `sudo systemctl restart zram-swap.service`；本机要恢复编译则 `bash scripts/quickstart.sh`（会自动重拉 110 G）。
+- **涉及文件**: `Android/rk3528_android/{README.md,scripts/**,docs/SYNC_AND_BUILD.md,docs/WORKLOG.md,docs/PROGRESS.md,docs/project.json}` + 仓外 systemd unit + GitHub `rk3528-andriod.git` + 本机 `/home/dengbaowen/linux/rk3576_android/work/radxa-rk3528-android13/`（已删）。
+
 ### 2026-11-21 — WiFi STA 真正可用 (重启自动连 + 与以太网共存不掉线) — 三道框架原因
 - **问题现象**: `cmd wifi connect-network Sun_2.4g wpa2 ...` 返回 `Connection initiated` 但永远连不上；偶尔连上后 5 秒被断开（`handleLingerComplete` → `disconnected, was satisfying 8`）；重启后不会自动重连已保存网络。板上 73 个包、无 GMS、无任何系统 App 会发 generic WiFi `NetworkRequest`。
 - **根因 (为什么)** — 三道独立原因，裸 AOSP + 无 GMS 全中:
